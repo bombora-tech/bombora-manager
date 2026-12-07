@@ -59,5 +59,6 @@ return array(
 		'Preview according to the saved settings.' => 'Náhled podle uloženého nastavení.',
 		'Save settings' => 'Uložit nastavení',
 		'Built in' => 'Vestavěno',
+		'Export products to PDF: wholesale price list (table) and photo catalogue in several styles, CZ/EN, CZK/EUR, in stock only or all, with logo and company contacts.' => 'Export produktů do PDF: velkoobchodní ceník (tabulka) a katalog s fotkami v několika stylech, CZ/EN, CZK/EUR, jen skladem nebo vše, s logem a kontakty firmy.',
 ),
 );

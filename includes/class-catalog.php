@@ -103,6 +103,15 @@ final class Catalog {
 				'settings' => 'admin.php?page=wc-settings&tab=checkout&section=bombora_stripe_paypal',
 				'icon'     => 'money-alt',
 			),
+			'bombora-pricelist-export' => array(
+				'name'     => 'Bombora Pricelist Export',
+				'desc'     => self::t( 'Export products to PDF: wholesale price list (table) and photo catalogue in several styles, CZ/EN, CZK/EUR, in stock only or all, with logo and company contacts.' ),
+				'file'     => 'bombora-pricelist-export/bombora-pricelist-export.php',
+				'repo'     => 'bombora-tech/pricelist-export',
+				'asset'    => 'bombora-pricelist-export.zip',
+				'settings' => 'admin.php?page=bombora-pricelist',
+				'icon'     => 'media-document',
+			),
 		);
 	}
 

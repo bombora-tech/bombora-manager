@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.4.3] - 2026-12-07
+
+### Přidáno
+- Modul **Bombora Pricelist Export** (repo `pricelist-export`, složka `bombora-pricelist-export`): export produktů do PDF – velkoobchodní ceník (tabulka) a katalog s fotkami (Mřížka / Řádky / Prezentace), CZ/EN, CZK/EUR, jen skladem / vše, logo a kontakty firmy. Nastavení v *Bombora → Ceník PDF*.
+
 ## [1.4.2] - 2026-11-28
 
 ### Přidáno

@@ -112,6 +112,15 @@ final class Catalog {
 				'settings' => 'admin.php?page=bombora-pricelist',
 				'icon'     => 'media-document',
 			),
+			'bombora-order-statuses'   => array(
+				'name'     => 'Bombora Order Statuses',
+				'desc'     => self::t( 'Custom order statuses (Packed, On the way, Ready for pickup, Returned to warehouse) with automatic customer emails and Email Template Customizer support. Do not deactivate while orders use these statuses.' ),
+				'file'     => 'bombora-order-statuses/bombora-order-statuses.php',
+				'repo'     => 'bombora-tech/stavy-objednavek-woo-nestandard',
+				'asset'    => 'bombora-order-statuses.zip',
+				'settings' => 'admin.php?page=wc-settings&tab=email',
+				'icon'     => 'flag',
+			),
 		);
 	}
 

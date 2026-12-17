@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.5.1] - 2026-12-17
+
+### Přidáno
+- Modul **Bombora Order Statuses** (repo `stavy-objednavek-woo-nestandard`, složka `bombora-order-statuses`): nestandardní stavy objednávek Zabaleno, Na cestě, K vyzvednutí a Vráceno na sklad (stejné slugy jako dřívější snippety), automatické e-maily zákazníkům a podpora Email Template Customizer. Nastavení e-mailů v *WooCommerce → Nastavení → E-maily*.
+
 ## [1.5.0] - 2026-12-17
 
 ### Změněno

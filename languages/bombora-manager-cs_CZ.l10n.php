@@ -60,6 +60,7 @@ return array(
 		'Save settings' => 'Uložit nastavení',
 		'Built in' => 'Vestavěno',
 		'Export products to PDF: wholesale price list (table) and photo catalogue in several styles, CZ/EN, CZK/EUR, in stock only or all, with logo and company contacts.' => 'Export produktů do PDF: velkoobchodní ceník (tabulka) a katalog s fotkami v několika stylech, CZ/EN, CZK/EUR, jen skladem nebo vše, s logem a kontakty firmy.',
+		'Custom order statuses (Packed, On the way, Ready for pickup, Returned to warehouse) with automatic customer emails and Email Template Customizer support. Do not deactivate while orders use these statuses.' => 'Vlastní stavy objednávek (Zabaleno, Na cestě, K vyzvednutí, Vráceno na sklad) s automatickými e-maily zákazníkům a podporou Email Template Customizer. Nedeaktivovat, dokud jsou objednávky v těchto stavech.',
 		'inactive' => 'neaktivní',
 		'update %s' => 'aktualizace %s',
 		'Modules:' => 'Moduly:',

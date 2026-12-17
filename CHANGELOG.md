@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.5.0] - 2026-12-17
+
+### Změněno
+- **Moduly jsou „uvnitř“ Manageru:** v seznamu *Pluginy* se zobrazuje jen **Bombora Manager**. Moduly z katalogu (Cart Popup, Smart Search, Wine Nutrition, Read More Toggle, Infinite Scroll, Mergado WPML, B2B Agent, PayPal via Stripe, Pricelist Export – nová i stará složka) jsou ze seznamu skryté a spravují se jen v *Bombora → Moduly*.
+- Pod řádkem Manageru v seznamu *Pluginy* je přehled nainstalovaných modulů s verzí a stavem a odkaz na čekající aktualizace modulů.
+- Karta modulu: aktivace / deaktivace přímo v Manageru (návrat zpět na *Bombora → Moduly*, ne do seznamu Pluginy) a nové tlačítko **Smazat** pro neaktivní modul (s potvrzením).
+
+### Poznámky
+- Moduly dál zůstávají samostatnými pluginy s vlastním repozitářem a releasem – aktualizace beze změny (*Bombora → Moduly* i *Nástěnka → Aktualizace*).
+- Po deaktivaci Manageru se moduly v seznamu *Pluginy* znovu objeví (a dál běží).
+- Vypnutí skrývání: `define( 'BOMBORA_SHOW_MODULE_PLUGINS', true );` ve `wp-config.php`.
+
 ## [1.4.3] - 2026-12-07
 
 ### Přidáno

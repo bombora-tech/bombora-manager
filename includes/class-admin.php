@@ -59,6 +59,10 @@ final class Admin {
 			'norelease' => array( 'warning', __( 'This module has no published release yet.', 'bombora-manager' ) ),
 			'invalid'   => array( 'error', __( 'Unknown or already installed module.', 'bombora-manager' ) ),
 			'error'     => array( 'error', __( 'Installation failed.', 'bombora-manager' ) ),
+			'action-error' => array( 'error', __( 'The action failed.', 'bombora-manager' ) ),
+			'activated'   => array( 'success', __( 'Module activated.', 'bombora-manager' ) ),
+			'deactivated' => array( 'success', __( 'Module deactivated.', 'bombora-manager' ) ),
+			'deleted'     => array( 'success', __( 'Module deleted.', 'bombora-manager' ) ),
 			'migrated'      => array( 'success', __( 'Plugin converted to the new Bombora folder. Settings and data are unchanged.', 'bombora-manager' ) ),
 			'migrate-error' => array( 'error', __( 'Conversion failed.', 'bombora-manager' ) ),
 		);
@@ -66,7 +70,7 @@ final class Admin {
 			return;
 		}
 		$text = $map[ $msg ][1];
-		if ( 'error' === $msg || 'migrate-error' === $msg ) {
+		if ( in_array( $msg, array( 'error', 'migrate-error', 'action-error' ), true ) ) {
 			$detail = get_transient( 'bombora_err_' . get_current_user_id() );
 			if ( is_string( $detail ) && '' !== $detail ) {
 				$text .= ' ' . $detail;
@@ -204,11 +208,25 @@ final class Admin {
 					</form>
 				<?php endif; ?>
 
-				<?php if ( $installed && ! $active && current_user_can( 'activate_plugins' ) ) : ?>
-					<a class="button button-primary" href="<?php echo esc_url( wp_nonce_url( admin_url( 'plugins.php?action=activate&plugin=' . rawurlencode( $file ) ), 'activate-plugin_' . $file ) ); ?>"><?php esc_html_e( 'Activate', 'bombora-manager' ); ?></a>
-				<?php elseif ( $active && empty( $m['core'] ) && current_user_can( 'activate_plugins' ) ) : ?>
-					<a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'plugins.php?action=deactivate&plugin=' . rawurlencode( $file ) ), 'deactivate-plugin_' . $file ) ); ?>"><?php esc_html_e( 'Deactivate', 'bombora-manager' ); ?></a>
-				<?php endif; ?>
+				<?php
+				if ( empty( $m['core'] ) && $installed && current_user_can( 'activate_plugins' ) ) {
+					if ( $active ) {
+						Modules::button( Modules::TOGGLE, $slug, __( 'Deactivate', 'bombora-manager' ), 'button' );
+					} else {
+						Modules::button( Modules::TOGGLE, $slug, __( 'Activate', 'bombora-manager' ), 'button button-primary' );
+					}
+				}
+				if ( empty( $m['core'] ) && $installed && ! $active && ! $pending && $can_mods && current_user_can( 'delete_plugins' ) ) {
+					Modules::button(
+						Modules::DELETE,
+						$slug,
+						__( 'Delete', 'bombora-manager' ),
+						'button-link bombora-btn-delete',
+						/* translators: %s: module name */
+						sprintf( __( 'Delete the module %s? Its files will be removed; if the module cleans up on uninstall, its settings and data are removed too.', 'bombora-manager' ), $m['name'] )
+					);
+				}
+				?>
 
 				<?php if ( ! $installed && $can_mods && current_user_can( 'install_plugins' ) ) : ?>
 					<?php if ( $latest ) : ?>

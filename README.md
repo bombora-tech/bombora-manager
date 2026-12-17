@@ -19,6 +19,7 @@ Správa všech pluginů Bombora group s.r.o. na jednom místě (podobně jako WP
 - Vypnutí automatiky: filtr `bombora_bundle_variants_auto` → `false`.
 
 ## Jak to funguje
+- V seznamu **Pluginy** je vidět jen Bombora Manager; moduly jsou skryté a spravují se v *Bombora → Moduly* (aktivace, deaktivace, smazání, aktualizace). Pod řádkem Manageru je přehled modulů. Vypnutí: `define( 'BOMBORA_SHOW_MODULE_PLUGINS', true );` ve wp-config. Po deaktivaci Manageru se moduly v seznamu znovu objeví.
 - **Bombora → Moduly**: instalace, aktivace, nastavení a aktualizace modulů.
 - Aktualizace se objeví i v běžném *Nástěnka → Aktualizace* (kontrola každých 6 h, ručně tlačítkem „Zkontrolovat aktualizace“).
 - Na webech se nic nekonfiguruje – repozitáře jsou veřejné, zdroje jsou pevně v kódu.

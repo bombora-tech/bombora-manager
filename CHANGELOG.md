@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.5.2] - 2026-12-17
+
+### Změněno
+- Bombora Order Statuses: odkaz „Nastavení“ vede na novou stránku *WooCommerce → Stavy objednávek* (přehled stavů a přidávání vlastních).
+
 ## [1.5.1] - 2026-12-17
 
 ### Přidáno

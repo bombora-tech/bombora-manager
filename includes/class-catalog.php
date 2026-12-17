@@ -118,7 +118,7 @@ final class Catalog {
 				'file'     => 'bombora-order-statuses/bombora-order-statuses.php',
 				'repo'     => 'bombora-tech/stavy-objednavek-woo-nestandard',
 				'asset'    => 'bombora-order-statuses.zip',
-				'settings' => 'admin.php?page=wc-settings&tab=email',
+				'settings' => 'admin.php?page=bombora-order-statuses',
 				'icon'     => 'flag',
 			),
 		);

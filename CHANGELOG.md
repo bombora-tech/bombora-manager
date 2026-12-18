@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.3] - 2026-12-18
+
+### Přidáno
+- Modul **Email BG Style** (repo `bombora-email-bg-style`, složka `bombora-email-bg-style`): jednotný design e-mailů WooCommerce a WPLoyalty v CS/EN/RU, náhled a testovací odeslání v *WooCommerce → Náhled e-mailů*. Nahrazuje Email Template Customizer; e-maily vlastních stavů dál odesílá Bombora Order Statuses.
+- Převod ze staré složky `zgruzie-emails` (plugin „zGruzie e-maily“) přes *Bombora → Moduly → Převést*.
+
 ## [1.5.2] - 2026-12-17
 
 ### Změněno

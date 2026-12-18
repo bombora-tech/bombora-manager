@@ -121,6 +121,16 @@ final class Catalog {
 				'settings' => 'admin.php?page=bombora-order-statuses',
 				'icon'     => 'flag',
 			),
+			'bombora-email-bg-style'   => array(
+				'name'     => 'Email BG Style',
+				'desc'     => self::t( 'Unified design of WooCommerce and WPLoyalty emails (order status ring, timeline, estimated delivery, tracking numbers, QR payment, recommended products) in CS/EN/RU. Replaces Email Template Customizer. Works with Bombora Order Statuses.' ),
+				'file'     => 'bombora-email-bg-style/bombora-email-bg-style.php',
+				'legacy'   => 'zgruzie-emails/zgruzie-emails.php',
+				'repo'     => 'bombora-tech/bombora-email-bg-style',
+				'asset'    => 'bombora-email-bg-style.zip',
+				'settings' => 'admin.php?page=zg-emails-preview',
+				'icon'     => 'email-alt',
+			),
 		);
 	}
 

@@ -13,6 +13,7 @@ Správa všech pluginů Bombora group s.r.o. na jednom místě (podobně jako WP
 | PayPal via Stripe | `bombora-stripe-paypal` | `bombora-tech/stripe-paypal-support` |
 | Ceník PDF | `bombora-pricelist-export` | `bombora-tech/pricelist-export` |
 | Stavy objednávek | `bombora-order-statuses` | `bombora-tech/stavy-objednavek-woo-nestandard` |
+| SecOps | `bombora-secops` | `bombora-tech/bombora-secops` |
 
 ## Varianty balení (Bricks)
 - Bricks → Query loop → typ **Bombora: Varianty balení**. Zdroj: Up-selly produktu, jinak automaticky bundly téhož produktu (3×, 6× …).

@@ -13,6 +13,7 @@ return array(
 		'Automatic loading of more products in shop listings with a counter, progress bar and position restore.' => 'Automatické donačítání produktů ve výpisech s počítadlem, ukazatelem průběhu a obnovením pozice.',
 		'Add-to-cart popup with quantity editing, free shipping bar and suggested products.' => 'Pop-up po přidání do košíku se změnou množství, lištou dopravy zdarma a doporučenými produkty.',
 		'Cart popup' => 'Pop-up košík',
+		'Local security hardening: hides the REST API user list, blocks author enumeration, limits login attempts per IP, disables the file editor, hides WordPress/WPML versions, disables XML-RPC, adds security headers and blocks default WordPress files in .htaccess.' => 'Lokální zabezpečení: skryje seznam uživatelů v REST API, zablokuje výčet autorů, omezí pokusy o přihlášení z jedné IP, vypne editor souborů, skryje verze WordPressu a WPML, vypne XML-RPC, přidá bezpečnostní hlavičky a zablokuje výchozí soubory WordPressu v .htaccess.',
 		'Central management and secure updates of all Bombora plugins.' => 'Centrální správa a bezpečné aktualizace všech pluginů Bombora.',
 		'Check for updates' => 'Zkontrolovat aktualizace',
 		'Deactivate' => 'Deaktivovat',

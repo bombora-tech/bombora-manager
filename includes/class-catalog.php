@@ -131,6 +131,15 @@ final class Catalog {
 				'settings' => 'admin.php?page=zg-emails-preview',
 				'icon'     => 'email-alt',
 			),
+			'bombora-secops'           => array(
+				'name'     => 'Bombora SecOps',
+				'desc'     => self::t( 'Local security hardening: hides the REST API user list, blocks author enumeration, limits login attempts per IP, disables the file editor, hides WordPress/WPML versions, disables XML-RPC, adds security headers and blocks default WordPress files in .htaccess.' ),
+				'file'     => 'bombora-secops/bombora-secops.php',
+				'repo'     => 'bombora-tech/bombora-secops',
+				'asset'    => 'bombora-secops.zip',
+				'settings' => 'admin.php?page=bombora-secops',
+				'icon'     => 'shield',
+			),
 		);
 	}
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.5.4] - 2026-12-19
+
+### Přidáno
+- Modul **Bombora SecOps** (repo `bombora-secops`, složka `bombora-secops`): skrytí seznamu uživatelů v REST API, blokace výčtu autorů, omezení pokusů o přihlášení, vypnutý editor souborů, skrytí verzí WordPressu a WPML, vypnuté XML-RPC, bezpečnostní hlavičky a blokace výchozích souborů v .htaccess. Nastavení v *Bombora → SecOps*.
+
 ## [1.5.3] - 2026-12-18
 
 ### Přidáno

@@ -39,7 +39,7 @@ require_once BOMBORA_MANAGER_DIR . 'includes/class-admin.php';
 require_once BOMBORA_MANAGER_DIR . 'includes/class-bundle-variants.php';
 require_once BOMBORA_MANAGER_DIR . 'includes/class-order-numbers.php';
 require_once BOMBORA_MANAGER_DIR . 'includes/class-permalinks.php';
-require_once BOMBORA_MANAGER_DIR . 'includes/class-packaging-fee-tax.php';
+require_once BOMBORA_MANAGER_DIR . 'includes/class-ancillary-tax.php';
 
 add_action(
 	'init',
@@ -57,7 +57,7 @@ add_action(
 			Bombora\Manager\Bundle_Variants::init();
 			Bombora\Manager\Order_Numbers::init(); // Číslování objednávek (Bombora → Číslování objednávek)
 			Bombora\Manager\Permalinks::init(); // Uložení trvalých odkazů z Cockpitu
-			Bombora\Manager\Packaging_Fee_Tax::init(); // DPH balného podle zboží v košíku
+			Bombora\Manager\Ancillary_Tax::init(); // DPH dopravy a balného podle zboží v košíku
 		}
 	}
 );

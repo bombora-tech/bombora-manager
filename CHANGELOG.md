@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.6.0] - 2026-12-22
+
+### Změněno
+- Číslování objednávek je **jediné místo, kde číslo vzniká**. Stejné číslo mají e-maily, WMS, Eurofaktura, dopravci i platební brány. Flash Services (od 1.8.0) k němu už nepřidává prefix a B2B Agent (od 1.37.0) „VO-“.
+- Výchozí formát je číslice e-shopu podle domény + rok + 5 číslic, např. 12648207 (doplněno zgruzji.pl = 6, dallageorgia.it = 7 a geogastro.eu = 9). Dříve byla výchozí všude 9. Uložené formáty se nemění. Když formát číslici e-shopu neobsahuje, nastavení na to upozorní.
+- Když se jiný plugin zeptá na číslo dřív, než bylo přiděleno, přidělí se hned.
+
+### Přidáno
+- Volba **Skrýt pořadí** (u nového nastavení zapnutá): místo pořadí náhodně vypadající číslo, ze kterého nejde poznat počet objednávek. Každé číslo vznikne právě jednou. Dřív zapnuté řady se nemění.
+- Sledování objednávky zákazníkem (`[woocommerce_order_tracking]`) podle nového čísla.
+- `Order_Numbers::own_number( $order )` a `Order_Numbers::find_order_id( $number )` pro ostatní pluginy.
+
+### Opraveno
+- Souběžné požadavky (návrat z platební brány + webhook) nepřidělí jedné objednávce dvě čísla.
+- Kopie objednávky nepřevezme číslo originálu.
+- Číslo objednávky v koši ani ID starší objednávky se nepoužije znovu.
+- Po vypnutí a opětovném zapnutí modulu si objednávky z mezidobí nechají své ID.
+
 ## [1.5.4] - 2026-12-19
 
 ### Přidáno

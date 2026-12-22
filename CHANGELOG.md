@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.9.0] - 2026-12-23
+
+### Přidáno
+- **DPH dopravy a balného podle zboží.** Rozhoduje nejvyšší sazba placeného zboží v košíku: stačí jeden produkt se základní sazbou a doprava i balné ji mají také. Košík jen se sníženou sazbou má i dopravu a balné se sníženou. Platí na všech e-shopech, ve všech jazycích a pro všechny země podle tabulek sazeb ve WooCommerce.
+- Stejné pravidlo při přepočtu objednávky v administraci.
+
+### Opraveno
+- Smíšené košíky (např. víno + koření) měly dopravu někdy se sníženou sazbou, protože WooCommerce vybírá podle pořadí daňových tříd, ne podle výše sazby.
+- PPL výdejní místa a osobní odběr stály se sníženou sazbou méně (91,64 místo 99 Kč). Cena s DPH teď zůstává stejná.
+
+### Poznámky
+- Dýška, dobírka, clo na alkohol a slevy zůstávají beze změny. Vypnutí: filtr `bombora_ancillary_tax` → `false`.
+
 ## [1.8.0] - 2026-12-22
 
 ### Přidáno

@@ -2,7 +2,9 @@
 /**
  * Číslování objednávek – vestavěný modul Bomboru (zapíná se v menu Bombora → Číslování objednávek).
  *
- * - Číslo podle šablony, např. {RR}9{N} → 26900001 (rok + číslice e-shopu + pořadí).
+ * - Číslo podle šablony, např. 1{RR}{N} → 12648207 (číslice e-shopu + rok + zamíchané pořadí).
+ * - „Skrýt pořadí“: pořadí se převede na náhodně vypadající číslo (každé právě jednou), takže z čísla
+ *   nejde poznat počet objednávek.
  * - Přiděluje se jednou při vytvoření objednávky (pokladna, blokový checkout, admin, REST, objednávky
  *   vytvořené pluginy); koncepty (checkout-draft, auto-draft) číslo nespotřebují.
  * - Pořadí se zvyšuje atomicky v databázi → bez duplicit při souběžných objednávkách.
@@ -26,9 +28,10 @@ final class Order_Numbers {
 	public const OPT    = 'bombora_order_numbers';
 	public const META   = '_bombora_order_number';
 	private const SEQ   = 'bombora_onum_seq';
+	private const KEY   = 'bombora_onum_key'; // tajný klíč míchání, pro každý e-shop jiný
 	private const DRAFT = array( 'checkout-draft', 'auto-draft', 'draft' );
 
-	/** Číslice e-shopu ve formátu {RR}X{N} – díky ní jsou čísla jedinečná napříč e-shopy (společný WMS a Eurofaktura). */
+	/** Číslice e-shopu ve formátu X{RR}{N} – díky ní jsou čísla jedinečná napříč e-shopy (společný WMS a Eurofaktura). */
 	private const SHOPS = array(
 		'zgruzie.cz'          => 1,
 		'zgruzinska.sk'       => 2,
@@ -38,7 +41,6 @@ final class Order_Numbers {
 		'zgruzji.pl'          => 6,
 		'dallageorgia.it'     => 7,
 		'geogastro.eu'        => 9, // velkoobchod
-		'vo.zgruzie.cz'       => 9, // dřívější adresa velkoobchodu
 	);
 
 	private static bool $busy = false;
@@ -46,7 +48,7 @@ final class Order_Numbers {
 	/** @var array<int,string> Čísla přidělená v tomto požadavku (pro dříve načtené instance objednávky). */
 	private static array $assigned = array();
 
-	/** @return array{enabled:bool,template:string,pad:int,yearly:bool,since:int} */
+	/** @return array{enabled:bool,template:string,pad:int,yearly:bool,hide:bool,since:int} */
 	public static function settings(): array {
 		$s = get_option( self::OPT, array() );
 		$s = is_array( $s ) ? $s : array();
@@ -55,6 +57,8 @@ final class Order_Numbers {
 			'template' => isset( $s['template'] ) && '' !== $s['template'] ? (string) $s['template'] : self::default_template(),
 			'pad'      => isset( $s['pad'] ) ? max( 1, min( 10, (int) $s['pad'] ) ) : 5,
 			'yearly'   => ! isset( $s['yearly'] ) || ! empty( $s['yearly'] ),
+			// Skrýt pořadí: výchozí zapnuto; dřív uložené nastavení (už běžící řada) se nemění.
+			'hide'     => isset( $s['hide'] ) ? ! empty( $s['hide'] ) : ! $s,
 			'since'    => isset( $s['since'] ) ? (int) $s['since'] : 0, // zapnuto od (číslo dostanou jen novější objednávky)
 		);
 	}
@@ -68,7 +72,7 @@ final class Order_Numbers {
 	/** Výchozí formát: číslice e-shopu podle domény; na neznámé doméně 8 (nekryje se s žádným e-shopem). */
 	private static function default_template(): string {
 		$digit = self::shop_digit();
-		return '{RR}' . ( $digit ? $digit : 8 ) . '{N}';
+		return ( $digit ? $digit : 8 ) . '{RR}{N}';
 	}
 
 	public static function enabled(): bool {
@@ -259,14 +263,51 @@ final class Order_Numbers {
 
 	public static function format( int $seq ): string {
 		$s = self::settings();
+		if ( $s['hide'] ) {
+			$n = self::scramble( $seq, max( 4, $s['pad'] ), $s['yearly'] ? self::year( true ) : '' );
+		} else {
+			$n = str_pad( (string) $seq, $s['pad'], '0', STR_PAD_LEFT );
+		}
 		return strtr(
 			$s['template'],
 			array(
 				'{RRRR}' => self::year( true ),
 				'{RR}'   => self::year(),
-				'{N}'    => str_pad( (string) $seq, $s['pad'], '0', STR_PAD_LEFT ),
+				'{N}'    => $n,
 			)
 		);
+	}
+
+	/**
+	 * Zamíchá pořadí: vzájemně jednoznačné zobrazení čísel 0 … 10^d − 1 (Feistelova síť s tajným klíčem).
+	 * Různá pořadí dají vždy různá čísla. Když řada přeroste počet číslic, číslo se o číslici prodlouží.
+	 */
+	private static function scramble( int $seq, int $digits, string $salt ): string {
+		$digits = max( $digits, strlen( (string) $seq ) );
+		$a      = 10 ** intdiv( $digits, 2 );
+		$b      = 10 ** ( $digits - intdiv( $digits, 2 ) );
+		$left   = intdiv( $seq, $b );
+		$right  = $seq % $b;
+		$key    = self::key();
+		for ( $i = 0; $i < 10; $i++ ) {
+			$half = $i % 2 ? $left : $right;
+			$f    = (int) hexdec( substr( hash_hmac( 'sha256', "$salt|$digits|$i|$half", $key ), 0, 12 ) );
+			if ( $i % 2 ) {
+				$right = ( $right + $f ) % $b;
+			} else {
+				$left = ( $left + $f ) % $a;
+			}
+		}
+		return str_pad( (string) ( $left * $b + $right ), $digits, '0', STR_PAD_LEFT );
+	}
+
+	private static function key(): string {
+		$key = (string) get_option( self::KEY, '' );
+		if ( '' === $key ) {
+			add_option( self::KEY, wp_generate_password( 40, false ), '', false );
+			$key = (string) get_option( self::KEY, '' );
+		}
+		return $key;
 	}
 
 	/** Atomicky zvýší pořadí a vrátí nové číslo (přeskočí čísla, která už existují). */
@@ -352,6 +393,7 @@ final class Order_Numbers {
 				'template' => $tpl,
 				'pad'      => isset( $in['pad'] ) ? max( 1, min( 10, (int) $in['pad'] ) ) : 5,
 				'yearly'   => ! empty( $in['yearly'] ),
+				'hide'     => ! empty( $in['hide'] ),
 			),
 			true
 		);
@@ -383,7 +425,9 @@ final class Order_Numbers {
 			}
 		}
 		$digit = self::shop_digit();
-		if ( $digit && ! preg_match( '/\{RR(?:RR)?\}' . $digit . '\{N\}/', self::settings()['template'] ) ) {
+		// E-shop + rok + {N}; řada s písmeny na začátku (velkoobchod GG{RR}9{N}) se s ostatními nepotká.
+		$year = '\{RR(?:RR)?\}';
+		if ( $digit && ! preg_match( "/^(?:{$digit}{$year}|\p{L}[^{}]*(?:{$digit}{$year}|{$year}{$digit}))\{N\}/u", self::settings()['template'] ) ) {
 			/* translators: 1: recommended format, 2: domain. */
 			$w[] = sprintf( __( 'The format does not contain this shop\'s own digit – numbers may repeat in another shop, and the shared warehouse (WMS) would then not accept the order. Use %1$s for %2$s (letters in front are allowed).', 'bombora-manager' ), self::default_template(), (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
 		}
@@ -426,7 +470,7 @@ final class Order_Numbers {
 					</td></tr>
 					<tr><th scope="row"><label for="bon-tpl"><?php esc_html_e( 'Format', 'bombora-manager' ); ?></label></th><td>
 						<input id="bon-tpl" type="text" class="regular-text code" name="bon[template]" value="<?php echo esc_attr( $s['template'] ); ?>">
-						<p class="description"><?php esc_html_e( '{RR} = year (26), {RRRR} = year (2026), {N} = sequence number. Anything else is copied as is. Recommended: {RR} + one digit per shop + {N}, e.g. zgruzie.cz {RR}1{N}, zgruzinska.sk {RR}2{N}, allesgeorgische.de {RR}3{N}, degeorgie.fr {RR}4{N}, uitgeorgie.nl {RR}5{N}, zgruzji.pl {RR}6{N}, dallageorgia.it {RR}7{N}, geogastro.eu {RR}9{N}. The number is used everywhere as is: emails, WMS, Eurofaktura, carriers and payment gateways.', 'bombora-manager' ); ?></p>
+						<p class="description"><?php esc_html_e( '{RR} = year (26), {RRRR} = year (2026), {N} = sequence number. Anything else is copied as is. Recommended: one digit per shop + {RR} + {N}, e.g. zgruzie.cz 1{RR}{N}, zgruzinska.sk 2{RR}{N}, allesgeorgische.de 3{RR}{N}, degeorgie.fr 4{RR}{N}, uitgeorgie.nl 5{RR}{N}, zgruzji.pl 6{RR}{N}, dallageorgia.it 7{RR}{N}, geogastro.eu GG{RR}9{N}. The number is used everywhere as is: emails, WMS, Eurofaktura, carriers and payment gateways.', 'bombora-manager' ); ?></p>
 					</td></tr>
 					<tr><th scope="row"><label for="bon-pad"><?php esc_html_e( 'Sequence digits', 'bombora-manager' ); ?></label></th><td>
 						<input id="bon-pad" type="number" min="1" max="10" class="small-text" name="bon[pad]" value="<?php echo (int) $s['pad']; ?>">
@@ -434,6 +478,10 @@ final class Order_Numbers {
 					</td></tr>
 					<tr><th scope="row"><?php esc_html_e( 'Yearly reset', 'bombora-manager' ); ?></th><td>
 						<label><input type="checkbox" name="bon[yearly]" value="1" <?php checked( $s['yearly'] ); ?>> <?php esc_html_e( 'Start the sequence from 1 every year (only if the format contains the year)', 'bombora-manager' ); ?></label>
+					</td></tr>
+					<tr><th scope="row"><?php esc_html_e( 'Hide the sequence', 'bombora-manager' ); ?></th><td>
+						<label><input type="checkbox" name="bon[hide]" value="1" <?php checked( $s['hide'] ); ?>> <?php esc_html_e( 'Replace the sequence with a random-looking number, so that the number of orders cannot be guessed', 'bombora-manager' ); ?></label>
+						<p class="description"><?php esc_html_e( 'Every number is used only once. Numbers do not grow over time – sort orders by date.', 'bombora-manager' ); ?></p>
 					</td></tr>
 					<tr><th scope="row"><label for="bon-next"><?php esc_html_e( 'Next sequence number', 'bombora-manager' ); ?></label></th><td>
 						<input id="bon-next" type="number" min="1" class="small-text" style="width:110px" name="bon[next]" value="<?php echo (int) $next; ?>">

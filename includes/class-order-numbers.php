@@ -9,7 +9,9 @@
  * - Staré objednávky si nechají své číslo (ID). Vypnutím modulu se zobrazí zase ID, uložená čísla zůstanou
  *   a po opětovném zapnutí se použijí.
  * - Číslo se ukládá do meta `_bombora_order_number`, WooCommerce ho vrací přes `get_order_number()`
- *   (e-maily, Můj účet, Eurofaktura.cz, dopravci…). Hledání v administraci podle nového čísla.
+ *   (e-maily, Můj účet, Eurofaktura.cz, WMS, dopravci…). Hledání v administraci i sledování objednávky
+ *   zákazníkem funguje podle nového čísla.
+ * - Tohle je jediné místo, kde číslo vzniká. Ostatní pluginy k němu nic nepřidávají (ani prefix).
  *
  * @package Bombora\Manager
  */
@@ -26,7 +28,22 @@ final class Order_Numbers {
 	private const SEQ   = 'bombora_onum_seq';
 	private const DRAFT = array( 'checkout-draft', 'auto-draft', 'draft' );
 
+	/** Číslice e-shopu ve formátu {RR}X{N} – díky ní jsou čísla jedinečná napříč e-shopy (společný WMS a Eurofaktura). */
+	private const SHOPS = array(
+		'zgruzie.cz'          => 1,
+		'zgruzinska.sk'       => 2,
+		'allesgeorgische.de'  => 3,
+		'degeorgie.fr'        => 4,
+		'uitgeorgie.nl'       => 5,
+		'zgruzji.pl'          => 6,
+		'dallageorgia.it'     => 7,
+		'vo.zgruzie.cz'       => 9,
+	);
+
 	private static bool $busy = false;
+
+	/** @var array<int,string> Čísla přidělená v tomto požadavku (pro dříve načtené instance objednávky). */
+	private static array $assigned = array();
 
 	/** @return array{enabled:bool,template:string,pad:int,yearly:bool,since:int} */
 	public static function settings(): array {
@@ -34,11 +51,23 @@ final class Order_Numbers {
 		$s = is_array( $s ) ? $s : array();
 		return array(
 			'enabled'  => ! empty( $s['enabled'] ),
-			'template' => isset( $s['template'] ) && '' !== $s['template'] ? (string) $s['template'] : '{RR}9{N}',
+			'template' => isset( $s['template'] ) && '' !== $s['template'] ? (string) $s['template'] : self::default_template(),
 			'pad'      => isset( $s['pad'] ) ? max( 1, min( 10, (int) $s['pad'] ) ) : 5,
 			'yearly'   => ! isset( $s['yearly'] ) || ! empty( $s['yearly'] ),
 			'since'    => isset( $s['since'] ) ? (int) $s['since'] : 0, // zapnuto od (číslo dostanou jen novější objednávky)
 		);
+	}
+
+	/** Číslice tohoto e-shopu podle domény (0 = neznámá doména, např. staging). */
+	private static function shop_digit(): int {
+		$host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		return self::SHOPS[ preg_replace( '/^www\./', '', $host ) ] ?? 0;
+	}
+
+	/** Výchozí formát: číslice e-shopu podle domény; na neznámé doméně 8 (nekryje se s žádným e-shopem). */
+	private static function default_template(): string {
+		$digit = self::shop_digit();
+		return '{RR}' . ( $digit ? $digit : 8 ) . '{N}';
 	}
 
 	public static function enabled(): bool {
@@ -52,13 +81,15 @@ final class Order_Numbers {
 			return;
 		}
 		add_filter( 'woocommerce_order_number', array( __CLASS__, 'filter_number' ), 20, 2 );
-		add_action( 'woocommerce_new_order', array( __CLASS__, 'maybe_assign' ), 5, 2 );
+		add_action( 'woocommerce_new_order', array( __CLASS__, 'on_new_order' ), 5, 2 );
 		add_action( 'woocommerce_update_order', array( __CLASS__, 'maybe_assign' ), 5, 2 );
 		add_action( 'woocommerce_checkout_order_processed', array( __CLASS__, 'maybe_assign' ), 5, 1 );
 		add_action( 'woocommerce_store_api_checkout_order_processed', array( __CLASS__, 'maybe_assign' ), 5, 1 );
 		// Hledání podle nového čísla (HPOS i starší úložiště).
 		add_filter( 'woocommerce_order_table_search_query_meta_keys', array( __CLASS__, 'search_keys' ) );
 		add_filter( 'woocommerce_shop_order_search_fields', array( __CLASS__, 'search_keys' ) );
+		// Sledování objednávky zákazníkem ([woocommerce_order_tracking]) – před wc_sanitize_order_id (10), který maže písmena.
+		add_filter( 'woocommerce_shortcode_order_tracking_order_id', array( __CLASS__, 'tracking_order_id' ), 5 );
 	}
 
 	/* ---------------------------------------------------------------------
@@ -70,13 +101,59 @@ final class Order_Numbers {
 	 * @param \WC_Order $order  Objednávka.
 	 */
 	public static function filter_number( $number, $order ) {
-		if ( $order instanceof \WC_Order ) {
-			$n = $order->get_meta( self::META );
-			if ( '' !== (string) $n ) {
-				return (string) $n;
+		if ( ! $order instanceof \WC_Order ) {
+			return $number;
+		}
+		$own = self::own_number( $order );
+		if ( '' === $own && self::is_due( $order ) ) {
+			// Jiný plugin se ptá dřív, než proběhly naše hooky: přidělit hned, ať nikam neodejde ID.
+			self::maybe_assign( $order );
+			$own = self::own_number( $order );
+		}
+		return '' !== $own ? $own : $number;
+	}
+
+	/** Číslo přidělené tímto modulem, nebo '' (starší objednávka, vypnutý modul). Pro ostatní pluginy Bombora. */
+	public static function own_number( \WC_Order $order ): string {
+		if ( ! self::enabled() ) {
+			return '';
+		}
+		$number = (string) $order->get_meta( self::META );
+		return '' !== $number ? $number : ( self::$assigned[ $order->get_id() ] ?? '' );
+	}
+
+	/** Má mít objednávka vlastní číslo? Uložená, není koncept a vznikla po zapnutí modulu. */
+	private static function is_due( \WC_Order $order ): bool {
+		$since   = self::settings()['since'];
+		$created = $order->get_date_created();
+		return $order->get_id() > 0
+			&& 'shop_order' === $order->get_type()
+			&& ! in_array( $order->get_status(), self::DRAFT, true )
+			&& $since && $created && $created->getTimestamp() >= $since;
+	}
+
+	/**
+	 * Nová objednávka. Kopie objednávky (duplikace, import) nese i číslo originálu → dostane vlastní.
+	 *
+	 * @param int            $order_id ID.
+	 * @param \WC_Order|null $order    Objednávka.
+	 */
+	public static function on_new_order( $order_id, $order = null ): void {
+		$order = $order instanceof \WC_Order ? $order : wc_get_order( $order_id );
+		if ( ! $order instanceof \WC_Order || self::$busy ) {
+			return;
+		}
+		$number = (string) $order->get_meta( self::META );
+		if ( '' !== $number ) {
+			$owner = self::find_order_id( $number );
+			if ( $owner && $owner !== $order->get_id() && self::is_due( $order ) ) {
+				self::$busy = true;
+				$order->delete_meta_data( self::META );
+				$order->save_meta_data();
+				self::$busy = false;
 			}
 		}
-		return $number;
+		self::maybe_assign( $order );
 	}
 
 	/**
@@ -95,25 +172,75 @@ final class Order_Numbers {
 		if ( ! $order instanceof \WC_Order || $order instanceof \WC_Order_Refund ) {
 			return;
 		}
-		if ( in_array( $order->get_status(), self::DRAFT, true ) || '' !== (string) $order->get_meta( self::META ) ) {
-			return;
-		}
 		// Starší objednávky (vytvořené před zapnutím) si nechají své číslo i při pozdější úpravě.
-		$since   = self::settings()['since'];
-		$created = $order->get_date_created();
-		if ( $since && $created && $created->getTimestamp() < $since - 60 ) {
+		if ( '' !== self::own_number( $order ) || ! self::is_due( $order ) ) {
 			return;
 		}
+		global $wpdb;
+		$id   = $order->get_id();
+		$lock = 'bombora_onum_' . md5( DB_NAME . $wpdb->prefix . $id );
 		self::$busy = true;
+		// Návrat zákazníka z brány a webhook brány běží souběžně → číslo přidělí jen jeden z nich.
+		$locked = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, 5 )', $lock ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		try {
-			$number = self::next_number();
-			if ( '' !== $number ) {
-				$order->update_meta_data( self::META, $number );
-				$order->save_meta_data();
+			$saved = self::stored_number( $id );
+			if ( '' !== $saved ) {
+				self::$assigned[ $id ] = $saved; // instance načtená před přidělením
+				return;
 			}
+			if ( '0' === (string) $locked ) {
+				return; // právě přiděluje jiný požadavek
+			}
+			$number = self::next_number();
+			if ( '' === $number ) {
+				wc_get_logger()->error( 'Objednávka ' . $id . ': číslo se nepodařilo přidělit (řada koliduje s existujícími čísly).', array( 'source' => 'bombora-order-numbers' ) );
+				return;
+			}
+			$order->update_meta_data( self::META, $number );
+			$order->save_meta_data();
+			self::$assigned[ $id ] = $number;
 		} finally {
+			$wpdb->query( $wpdb->prepare( 'DO RELEASE_LOCK( %s )', $lock ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			self::$busy = false;
 		}
+	}
+
+	/** @return array{0:string,1:string} Tabulka metadat objednávek a sloupec s ID (HPOS / starší úložiště). */
+	private static function meta_table(): array {
+		global $wpdb;
+		return self::hpos() ? array( $wpdb->prefix . 'wc_orders_meta', 'order_id' ) : array( $wpdb->postmeta, 'post_id' );
+	}
+
+	private static function hpos(): bool {
+		return class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' ) && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+	}
+
+	/** Číslo uložené v databázi (bez cache). */
+	private static function stored_number( int $order_id ): string {
+		global $wpdb;
+		list( $table, $col ) = self::meta_table();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return (string) $wpdb->get_var( $wpdb->prepare( "SELECT meta_value FROM {$table} WHERE {$col} = %d AND meta_key = %s AND meta_value <> '' LIMIT 1", $order_id, self::META ) );
+	}
+
+	/** ID objednávky podle čísla přiděleného modulem (i v koši), 0 = neexistuje. */
+	public static function find_order_id( string $number ): int {
+		global $wpdb;
+		if ( '' === $number ) {
+			return 0;
+		}
+		list( $table, $col ) = self::meta_table();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT MIN({$col}) FROM {$table} WHERE meta_key = %s AND meta_value = %s", self::META, $number ) );
+	}
+
+	/**
+	 * @param string|int $input Číslo zadané zákazníkem.
+	 * @return string|int
+	 */
+	public static function tracking_order_id( $input ) {
+		$id = self::find_order_id( trim( ltrim( (string) $input, '#' ) ) );
+		return $id ? $id : $input;
 	}
 
 	private static function year( bool $long = false ): string {
@@ -146,9 +273,12 @@ final class Order_Numbers {
 		global $wpdb;
 		$opt = self::seq_option();
 		add_option( $opt, '0', '', false ); // nic neudělá, když už existuje
-		for ( $i = 0; $i < 20; $i++ ) {
+		for ( $i = 0; $i < 100; $i++ ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = LAST_INSERT_ID( CAST( option_value AS UNSIGNED ) + 1 ) WHERE option_name = %s", $opt ) );
+			$done = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = LAST_INSERT_ID( CAST( option_value AS UNSIGNED ) + 1 ) WHERE option_name = %s", $opt ) );
+			if ( 1 !== $done ) {
+				continue; // chyba databáze (deadlock) – LAST_INSERT_ID() by vrátil cizí hodnotu
+			}
 			$seq = (int) $wpdb->get_var( 'SELECT LAST_INSERT_ID()' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			wp_cache_delete( $opt, 'options' );
 			if ( $seq < 1 ) {
@@ -163,16 +293,12 @@ final class Order_Numbers {
 	}
 
 	private static function exists( string $number ): bool {
-		$ids = wc_get_orders(
-			array(
-				'limit'      => 1,
-				'return'     => 'ids',
-				'status'     => 'any',
-				'meta_key'   => self::META, // phpcs:ignore WordPress.DB.SlowDBQuery
-				'meta_value' => $number, // phpcs:ignore WordPress.DB.SlowDBQuery
-			)
-		);
-		return ! empty( $ids );
+		if ( self::find_order_id( $number ) ) {
+			return true;
+		}
+		// Starší objednávka bez vlastního čísla se prokazuje svým ID.
+		$old = ctype_digit( $number ) && strlen( $number ) < 19 ? wc_get_order( (int) $number ) : false;
+		return $old instanceof \WC_Order && '' === self::stored_number( $old->get_id() );
 	}
 
 	/** Pořadové číslo, které dostane příští objednávka. */
@@ -210,7 +336,7 @@ final class Order_Numbers {
 		}
 		check_admin_referer( 'bombora_order_numbers' );
 		$in  = isset( $_POST['bon'] ) && is_array( $_POST['bon'] ) ? wp_unslash( $_POST['bon'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-		$tpl = isset( $in['template'] ) ? preg_replace( '/[^\p{L}\p{N}\-\/_.{}]/u', '', (string) $in['template'] ) : '{RR}9{N}';
+		$tpl = isset( $in['template'] ) ? preg_replace( '/[^\p{L}\p{N}\-\/_.{}]/u', '', (string) $in['template'] ) : self::default_template();
 		if ( false === strpos( $tpl, '{N}' ) ) {
 			$tpl .= '{N}'; // pořadí je povinné, jinak by čísla nebyla jedinečná
 		}
@@ -219,7 +345,8 @@ final class Order_Numbers {
 		update_option(
 			self::OPT,
 			array(
-				'since'    => $old['since'] ? $old['since'] : ( $enabled ? time() : 0 ),
+				// Každé zapnutí začíná znovu: objednávky z doby, kdy byl modul vypnutý, už odešly pod svým ID.
+				'since'    => $enabled && ! $old['enabled'] ? time() : $old['since'],
 				'enabled'  => $enabled,
 				'template' => $tpl,
 				'pad'      => isset( $in['pad'] ) ? max( 1, min( 10, (int) $in['pad'] ) ) : 5,
@@ -247,12 +374,17 @@ final class Order_Numbers {
 			$w[] = __( 'The number has more than 10 digits – too long for a variable symbol.', 'bombora-manager' );
 		}
 		if ( preg_match( '/^\d+$/', $preview ) ) {
-			$table = class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' ) && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled() ? $wpdb->prefix . 'wc_orders' : $wpdb->posts;
+			$table = self::hpos() ? $wpdb->prefix . 'wc_orders' : $wpdb->posts;
 			$max   = (int) $wpdb->get_var( "SELECT MAX(id) FROM {$table}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			if ( $max && (int) $preview <= $max ) {
 				/* translators: %s: highest existing order ID. */
 				$w[] = sprintf( __( 'Numbers may overlap with older orders, which keep their ID as the number (highest ID: %s). Use a higher range, e.g. add a digit.', 'bombora-manager' ), number_format_i18n( $max ) );
 			}
+		}
+		$digit = self::shop_digit();
+		if ( $digit && ! preg_match( '/\{RR(?:RR)?\}' . $digit . '\{N\}/', self::settings()['template'] ) ) {
+			/* translators: 1: recommended format, 2: domain. */
+			$w[] = sprintf( __( 'The format does not contain this shop\'s own digit – numbers may repeat in another shop, and the shared warehouse (WMS) would then not accept the order. Use %1$s for %2$s (letters in front are allowed).', 'bombora-manager' ), self::default_template(), (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
 		}
 		if ( has_filter( 'woocommerce_order_number' ) && ( class_exists( 'WC_Seq_Order_Number' ) || class_exists( 'WC_Seq_Order_Number_Pro' ) || function_exists( 'wc_sequential_order_numbers' ) || class_exists( 'Alg_WC_Custom_Order_Numbers' ) ) ) {
 			$w[] = __( 'Another order numbering plugin is active – deactivate it to avoid conflicts.', 'bombora-manager' );
@@ -293,7 +425,7 @@ final class Order_Numbers {
 					</td></tr>
 					<tr><th scope="row"><label for="bon-tpl"><?php esc_html_e( 'Format', 'bombora-manager' ); ?></label></th><td>
 						<input id="bon-tpl" type="text" class="regular-text code" name="bon[template]" value="<?php echo esc_attr( $s['template'] ); ?>">
-						<p class="description"><?php esc_html_e( '{RR} = year (26), {RRRR} = year (2026), {N} = sequence number. Anything else is copied as is. Recommended: {RR} + one digit per shop + {N}, e.g. zgruzie.cz {RR}1{N}, zgruzinska.sk {RR}2{N}, allesgeorgische.de {RR}3{N}, degeorgie.fr {RR}4{N}, uitgeorgie.nl {RR}5{N}, vo.zgruzie.cz {RR}9{N}.', 'bombora-manager' ); ?></p>
+						<p class="description"><?php esc_html_e( '{RR} = year (26), {RRRR} = year (2026), {N} = sequence number. Anything else is copied as is. Recommended: {RR} + one digit per shop + {N}, e.g. zgruzie.cz {RR}1{N}, zgruzinska.sk {RR}2{N}, allesgeorgische.de {RR}3{N}, degeorgie.fr {RR}4{N}, uitgeorgie.nl {RR}5{N}, zgruzji.pl {RR}6{N}, dallageorgia.it {RR}7{N}, vo.zgruzie.cz {RR}9{N}. The number is used everywhere as is: emails, WMS, Eurofaktura, carriers and payment gateways.', 'bombora-manager' ); ?></p>
 					</td></tr>
 					<tr><th scope="row"><label for="bon-pad"><?php esc_html_e( 'Sequence digits', 'bombora-manager' ); ?></label></th><td>
 						<input id="bon-pad" type="number" min="1" max="10" class="small-text" name="bon[pad]" value="<?php echo (int) $s['pad']; ?>">

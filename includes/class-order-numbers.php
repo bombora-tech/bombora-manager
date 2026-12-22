@@ -37,7 +37,8 @@ final class Order_Numbers {
 		'uitgeorgie.nl'       => 5,
 		'zgruzji.pl'          => 6,
 		'dallageorgia.it'     => 7,
-		'vo.zgruzie.cz'       => 9,
+		'geogastro.eu'        => 9, // velkoobchod
+		'vo.zgruzie.cz'       => 9, // dřívější adresa velkoobchodu
 	);
 
 	private static bool $busy = false;
@@ -425,7 +426,7 @@ final class Order_Numbers {
 					</td></tr>
 					<tr><th scope="row"><label for="bon-tpl"><?php esc_html_e( 'Format', 'bombora-manager' ); ?></label></th><td>
 						<input id="bon-tpl" type="text" class="regular-text code" name="bon[template]" value="<?php echo esc_attr( $s['template'] ); ?>">
-						<p class="description"><?php esc_html_e( '{RR} = year (26), {RRRR} = year (2026), {N} = sequence number. Anything else is copied as is. Recommended: {RR} + one digit per shop + {N}, e.g. zgruzie.cz {RR}1{N}, zgruzinska.sk {RR}2{N}, allesgeorgische.de {RR}3{N}, degeorgie.fr {RR}4{N}, uitgeorgie.nl {RR}5{N}, zgruzji.pl {RR}6{N}, dallageorgia.it {RR}7{N}, vo.zgruzie.cz {RR}9{N}. The number is used everywhere as is: emails, WMS, Eurofaktura, carriers and payment gateways.', 'bombora-manager' ); ?></p>
+						<p class="description"><?php esc_html_e( '{RR} = year (26), {RRRR} = year (2026), {N} = sequence number. Anything else is copied as is. Recommended: {RR} + one digit per shop + {N}, e.g. zgruzie.cz {RR}1{N}, zgruzinska.sk {RR}2{N}, allesgeorgische.de {RR}3{N}, degeorgie.fr {RR}4{N}, uitgeorgie.nl {RR}5{N}, zgruzji.pl {RR}6{N}, dallageorgia.it {RR}7{N}, geogastro.eu {RR}9{N}. The number is used everywhere as is: emails, WMS, Eurofaktura, carriers and payment gateways.', 'bombora-manager' ); ?></p>
 					</td></tr>
 					<tr><th scope="row"><label for="bon-pad"><?php esc_html_e( 'Sequence digits', 'bombora-manager' ); ?></label></th><td>
 						<input id="bon-pad" type="number" min="1" max="10" class="small-text" name="bon[pad]" value="<?php echo (int) $s['pad']; ?>">

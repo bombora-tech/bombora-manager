@@ -9,6 +9,7 @@
 
 ### Přidáno
 - Sledování objednávky zákazníkem (`[woocommerce_order_tracking]`) podle nového čísla.
+- Comgate (WPify): „ID od klienta“ v portálu Comgate je číslo objednávky, ne ID. Návrat zákazníka a notifikace se převádějí zpět na ID, i po vypnutí modulu.
 - `Order_Numbers::own_number( $order )` a `Order_Numbers::find_order_id( $number )` pro ostatní pluginy.
 
 ### Opraveno

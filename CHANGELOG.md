@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.8.0] - 2026-12-22
+
+### Přidáno
+- Uložení trvalých odkazů na dálku pro tlačítko v Bombora Cockpitu (*Monitoring*). Koncový bod `wc-bombora/v1/permalinks` přijímá jen klíč REST API WooCommerce s oprávněním zápisu a umí jen znovu vytvořit pravidla odkazů. Strukturu odkazů ani `.htaccess` nemění a při podezřelém úbytku pravidel vrátí původní.
+
 ## [1.7.0] - 2026-12-22
 
 ### Přidáno

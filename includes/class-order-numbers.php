@@ -77,12 +77,9 @@ final class Order_Numbers {
 	public static function init(): void {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 20 );
 		add_action( 'admin_post_bombora_order_numbers', array( __CLASS__, 'save' ) );
-		// Comgate (WPify): návrat z brány a notifikace nesou naše číslo → ID. I při vypnutém modulu kvůli rozdělaným platbám.
-		add_filter( 'wpify_woo_comgate_custom_id', array( __CLASS__, 'comgate_order_id' ) );
 		if ( ! self::enabled() ) {
 			return;
 		}
-		add_filter( 'wpify_woo_comgate_payment_args', array( __CLASS__, 'comgate_args' ), 10, 2 );
 		add_filter( 'woocommerce_order_number', array( __CLASS__, 'filter_number' ), 20, 2 );
 		add_action( 'woocommerce_new_order', array( __CLASS__, 'on_new_order' ), 5, 2 );
 		add_action( 'woocommerce_update_order', array( __CLASS__, 'maybe_assign' ), 5, 2 );
@@ -235,33 +232,6 @@ final class Order_Numbers {
 		list( $table, $col ) = self::meta_table();
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT MIN({$col}) FROM {$table} WHERE meta_key = %s AND meta_value = %s", self::META, $number ) );
-	}
-
-	/**
-	 * Comgate: „ID od klienta“ (refId) = číslo objednávky. Výchozí hodnota pluginu WPify je ID.
-	 *
-	 * @param array     $args  Data platby.
-	 * @param \WC_Order $order Objednávka.
-	 * @return array
-	 */
-	public static function comgate_args( $args, $order = null ) {
-		if ( is_array( $args ) && $order instanceof \WC_Order ) {
-			$number = $order->get_order_number(); // případně číslo hned přidělí
-			// Jen když umíme číslo převést zpět – jinak by se platba nespárovala.
-			if ( '' !== self::own_number( $order ) && self::find_order_id( $number ) === $order->get_id() ) {
-				$args['ref_no'] = $number;
-			}
-		}
-		return $args;
-	}
-
-	/**
-	 * @param mixed $ref refId z Comgate: nové číslo, nebo ID (starší platby) – to se vrací beze změny.
-	 * @return mixed
-	 */
-	public static function comgate_order_id( $ref ) {
-		$id = is_scalar( $ref ) ? self::find_order_id( trim( (string) $ref ) ) : 0;
-		return $id ? $id : $ref;
 	}
 
 	/**

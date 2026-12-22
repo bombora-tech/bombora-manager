@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.7.0] - 2026-12-22
+
+### Přidáno
+- Číslování objednávek: pole **Platí od** (datum a čas). V daný čas se číslování samo zapne, nebo se běžící řada sama přepne na nový formát – bez cronu a bez zásahu. Do té doby se nic nemění. Stav „Naplánováno od …“ / „Aktivní, nový formát od …“ je vidět v nastavení i na kartě modulu.
+
 ## [1.6.0] - 2026-12-22
 
 ### Změněno

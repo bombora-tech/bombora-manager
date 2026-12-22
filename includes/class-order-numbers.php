@@ -75,6 +75,21 @@ final class Order_Numbers {
 		return ( $digit ? $digit : 8 ) . '{RR}{N}';
 	}
 
+	/** Zapnuto, ale začátek číslování je teprve v budoucnu. Přepne se samo podle času, bez cronu. */
+	private static function scheduled(): bool {
+		$s = self::settings();
+		return $s['enabled'] && $s['since'] > time();
+	}
+
+	/** Stav pro administraci. */
+	private static function status(): string {
+		if ( self::scheduled() ) {
+			/* translators: %s: date and time. */
+			return sprintf( __( 'Scheduled from %s', 'bombora-manager' ), wp_date( 'j. n. Y H:i', self::settings()['since'] ) );
+		}
+		return self::enabled() ? __( 'Active', 'bombora-manager' ) : __( 'Inactive', 'bombora-manager' );
+	}
+
 	public static function enabled(): bool {
 		return self::settings()['enabled'];
 	}
@@ -134,7 +149,7 @@ final class Order_Numbers {
 		return $order->get_id() > 0
 			&& 'shop_order' === $order->get_type()
 			&& ! in_array( $order->get_status(), self::DRAFT, true )
-			&& $since && $created && $created->getTimestamp() >= $since;
+			&& $since && $since <= time() && $created && $created->getTimestamp() >= $since;
 	}
 
 	/**
@@ -249,7 +264,9 @@ final class Order_Numbers {
 	}
 
 	private static function year( bool $long = false ): string {
-		return wp_date( $long ? 'Y' : 'y' );
+		// Naplánovaný začátek: náhled i nastavení pořadí patří k roku, ve kterém číslování začne.
+		$at = self::scheduled() ? self::settings()['since'] : time();
+		return wp_date( $long ? 'Y' : 'y', $at );
 	}
 
 	private static function uses_year( string $tpl ): bool {
@@ -384,11 +401,16 @@ final class Order_Numbers {
 		}
 		$old     = self::settings();
 		$enabled = ! empty( $in['enabled'] );
+		$since   = $old['since'];
+		if ( $enabled && ( ! $old['enabled'] || self::scheduled() ) ) { // běžící číslování se začátkem nemění
+			$start = date_create_immutable( isset( $in['start'] ) ? (string) $in['start'] : '', wp_timezone() );
+			$since = ! empty( $in['start'] ) && $start ? max( time(), $start->getTimestamp() ) : time();
+		}
 		update_option(
 			self::OPT,
 			array(
 				// Každé zapnutí začíná znovu: objednávky z doby, kdy byl modul vypnutý, už odešly pod svým ID.
-				'since'    => $enabled && ! $old['enabled'] ? time() : $old['since'],
+				'since'    => $since,
 				'enabled'  => $enabled,
 				'template' => $tpl,
 				'pad'      => isset( $in['pad'] ) ? max( 1, min( 10, (int) $in['pad'] ) ) : 5,
@@ -448,7 +470,7 @@ final class Order_Numbers {
 		<div class="wrap bombora">
 			<header class="bombora__head">
 				<div>
-					<h1><?php esc_html_e( 'Order numbers', 'bombora-manager' ); ?> <span class="bombora-badge"><?php echo $s['enabled'] ? esc_html__( 'Active', 'bombora-manager' ) : esc_html__( 'Inactive', 'bombora-manager' ); ?></span></h1>
+					<h1><?php esc_html_e( 'Order numbers', 'bombora-manager' ); ?> <span class="bombora-badge"><?php echo esc_html( self::status() ); ?></span></h1>
 					<p><?php esc_html_e( 'Unique order numbers across all Bombora shops – one numeric range per shop.', 'bombora-manager' ); ?></p>
 				</div>
 			</header>
@@ -468,6 +490,15 @@ final class Order_Numbers {
 						<label><input type="checkbox" name="bon[enabled]" value="1" <?php checked( $s['enabled'] ); ?>> <?php esc_html_e( 'Use custom order numbers', 'bombora-manager' ); ?></label>
 						<p class="description"><?php esc_html_e( 'Only new orders get a number. Older orders keep their current number (ID). When turned off, the ID is shown again; assigned numbers are kept.', 'bombora-manager' ); ?></p>
 					</td></tr>
+					<?php if ( ! $s['enabled'] || self::scheduled() ) : ?>
+					<tr><th scope="row"><label for="bon-start"><?php esc_html_e( 'Number orders from', 'bombora-manager' ); ?></label></th><td>
+						<input id="bon-start" type="datetime-local" name="bon[start]" value="<?php echo self::scheduled() ? esc_attr( wp_date( 'Y-m-d\TH:i', $s['since'] ) ) : ''; ?>">
+						<p class="description"><?php
+						/* translators: %s: time zone. */
+						echo esc_html( sprintf( __( 'Empty = right after saving. With a date, numbering starts by itself at that time (shop time zone: %s). Orders created earlier keep their ID.', 'bombora-manager' ), wp_timezone_string() ) );
+						?></p>
+					</td></tr>
+					<?php endif; ?>
 					<tr><th scope="row"><label for="bon-tpl"><?php esc_html_e( 'Format', 'bombora-manager' ); ?></label></th><td>
 						<input id="bon-tpl" type="text" class="regular-text code" name="bon[template]" value="<?php echo esc_attr( $s['template'] ); ?>">
 						<p class="description"><?php esc_html_e( '{RR} = year (26), {RRRR} = year (2026), {N} = sequence number. Anything else is copied as is. Recommended: one digit per shop + {RR} + {N}, e.g. zgruzie.cz 1{RR}{N}, zgruzinska.sk 2{RR}{N}, allesgeorgische.de 3{RR}{N}, degeorgie.fr 4{RR}{N}, uitgeorgie.nl 5{RR}{N}, zgruzji.pl 6{RR}{N}, dallageorgia.it 7{RR}{N}, geogastro.eu GG{RR}9{N}. The number is used everywhere as is: emails, WMS, Eurofaktura, carriers and payment gateways.', 'bombora-manager' ); ?></p>
@@ -507,7 +538,7 @@ final class Order_Numbers {
 				<span class="dashicons dashicons-editor-ol" aria-hidden="true"></span>
 				<div>
 					<h2><?php esc_html_e( 'Order numbers', 'bombora-manager' ); ?></h2>
-					<span class="bombora-state bombora-state--<?php echo $on ? 'ok' : 'off'; ?>"><?php echo $on ? esc_html__( 'Active', 'bombora-manager' ) : esc_html__( 'Inactive', 'bombora-manager' ); ?></span>
+					<span class="bombora-state bombora-state--<?php echo $on ? 'ok' : 'off'; ?>"><?php echo esc_html( self::status() ); ?></span>
 				</div>
 			</div>
 			<p class="bombora-card__desc"><?php esc_html_e( 'Unique order numbers across all Bombora shops – one numeric range per shop.', 'bombora-manager' ); ?></p>

@@ -20,6 +20,11 @@ Správa všech pluginů Bombora group s.r.o. na jednom místě (podobně jako WP
 - Tagy: `{bombora_bundle_saving}`, `{bombora_bundle_saving_pct}`, `{bombora_bundle_qty}`, `{bombora_bundle_unit_price}`, `{bombora_bundle_variants_count}`.
 - Vypnutí automatiky: filtr `bombora_bundle_variants_auto` → `false`.
 
+## DPH balného podle zboží
+- Balné / poplatek za malou objednávku převezme sazbu zboží, pokud má celé placené zboží v košíku jednu sazbu. Částka s DPH zůstává stejná, smíšené košíky se nemění.
+- Poplatek se pozná podle začátku názvu: Balné, Verpackung…, Packaging…, Упаковка…, Small order fee. Jiný název: filtr `bombora_packaging_fee_tax_pattern`.
+- Vypnutí: filtr `bombora_packaging_fee_tax` → `false`.
+
 ## Jak to funguje
 - V seznamu **Pluginy** je vidět jen Bombora Manager; moduly jsou skryté a spravují se v *Bombora → Moduly* (aktivace, deaktivace, smazání, aktualizace). Pod řádkem Manageru je přehled modulů. Vypnutí: `define( 'BOMBORA_SHOW_MODULE_PLUGINS', true );` ve wp-config. Po deaktivaci Manageru se moduly v seznamu znovu objeví.
 - **Bombora → Moduly**: instalace, aktivace, nastavení a aktualizace modulů.

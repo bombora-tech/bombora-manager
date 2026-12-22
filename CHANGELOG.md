@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.9.0] - 2026-12-23
+
+### Přidáno
+- **DPH balného podle zboží.** Když má všechno placené zboží v košíku stejnou sazbu (např. jen koření s 12 %), balné a poplatek za malou objednávku ji převezmou. Cena s DPH pro zákazníka se nemění, přepočítá se jen základ. Platí na všech e-shopech a ve všech jazycích bez nastavování.
+- Smíšené košíky, košíky jen s nulovou sazbou, dýška, dobírka, clo na alkohol a slevy zůstávají beze změny. Vypnutí: filtr `bombora_packaging_fee_tax` → `false`.
+
 ## [1.8.0] - 2026-12-22
 
 ### Přidáno

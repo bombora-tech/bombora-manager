@@ -3,7 +3,7 @@
  * Plugin Name:       Bombora Manager
  * Plugin URI:        https://github.com/bombora-tech/bombora-manager
  * Description:       Správa všech pluginů Bombora na jednom místě: přehled modulů, instalace, aktivace a bezpečné automatické aktualizace z GitHubu (ověřené SHA-256). Moduly se spravují uvnitř Manageru (v seznamu Pluginy je jen Bombora Manager). Obsahuje Varianty balení pro Bricks a Číslování objednávek.
- * Version:           1.8.0
+ * Version:           1.9.0
  * Requires at least: 6.5
  * Requires PHP:      8.0
  * Author:            Bombora group s.r.o.
@@ -23,7 +23,7 @@ if ( defined( 'BOMBORA_MANAGER_VERSION' ) ) {
 	return;
 }
 
-define( 'BOMBORA_MANAGER_VERSION', '1.8.0' );
+define( 'BOMBORA_MANAGER_VERSION', '1.9.0' );
 define( 'BOMBORA_MANAGER_FILE', __FILE__ );
 define( 'BOMBORA_MANAGER_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BOMBORA_MANAGER_URL', plugin_dir_url( __FILE__ ) );
@@ -39,6 +39,7 @@ require_once BOMBORA_MANAGER_DIR . 'includes/class-admin.php';
 require_once BOMBORA_MANAGER_DIR . 'includes/class-bundle-variants.php';
 require_once BOMBORA_MANAGER_DIR . 'includes/class-order-numbers.php';
 require_once BOMBORA_MANAGER_DIR . 'includes/class-permalinks.php';
+require_once BOMBORA_MANAGER_DIR . 'includes/class-packaging-fee-tax.php';
 
 add_action(
 	'init',
@@ -56,6 +57,7 @@ add_action(
 			Bombora\Manager\Bundle_Variants::init();
 			Bombora\Manager\Order_Numbers::init(); // Číslování objednávek (Bombora → Číslování objednávek)
 			Bombora\Manager\Permalinks::init(); // Uložení trvalých odkazů z Cockpitu
+			Bombora\Manager\Packaging_Fee_Tax::init(); // DPH balného podle zboží v košíku
 		}
 	}
 );

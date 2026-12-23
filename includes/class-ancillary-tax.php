@@ -37,6 +37,9 @@ final class Ancillary_Tax {
 	/** Způsoby dopravy, které mají v nastavení cenu bez DPH (WooCommerce DPH jen přičte). */
 	private const NET_METHODS = array( 'ppl_parcelshop', 'local_pickup', 'flat_rate' );
 
+	/** Skrytá meta sazby dopravy: „původní základ|upravený základ“ – ochrana proti opakovanému přepočtu. */
+	private const RATE_META = '_bombora_net';
+
 	/** Daňové třídy, které sazbu dopravy neurčují. */
 	private const IGNORED_CLASSES = array( 'voucher' );
 
@@ -45,6 +48,7 @@ final class Ancillary_Tax {
 		add_filter( 'woocommerce_package_rates', array( __CLASS__, 'keep_gross' ), PHP_INT_MAX );
 		// Až po všech pluginech, které poplatky přidávají.
 		add_action( 'woocommerce_cart_calculate_fees', array( __CLASS__, 'fees' ), PHP_INT_MAX );
+		add_action( 'woocommerce_checkout_create_order_shipping_item', array( __CLASS__, 'clean_order_item' ), PHP_INT_MAX );
 		// Tlačítko „Přepočítat“ v administraci objednávky.
 		add_action( 'woocommerce_order_item_shipping_after_calculate_taxes', array( __CLASS__, 'order_shipping' ), 20, 2 );
 	}
@@ -87,9 +91,10 @@ final class Ancillary_Tax {
 		$methods  = (array) apply_filters( 'bombora_ancillary_tax_net_methods', self::NET_METHODS );
 		$standard = self::shipping_rates( '', \WC_Tax::get_tax_location( '', $customer ) );
 		$current  = \WC_Tax::get_shipping_tax_rates( null, $customer );
-		if ( ! $standard || self::same( $standard, $current ) ) {
+		if ( ! $standard ) {
 			return $rates;
 		}
+		$same = self::same( $standard, $current );
 		foreach ( $rates as $rate ) {
 			if ( ! $rate instanceof \WC_Shipping_Rate || ! in_array( $rate->get_method_id(), $methods, true ) ) {
 				continue;
@@ -98,12 +103,41 @@ final class Ancillary_Tax {
 			if ( $net <= 0 || ! $rate->get_taxes() ) { // Zdarma nebo nezdanitelná doprava.
 				continue;
 			}
+			// Filtr může na stejných sazbách proběhnout vícekrát – vždy se vychází z původního základu.
+			$original = self::original_net( $rate, $net );
+			if ( null !== $original ) {
+				$net = $original;
+			} elseif ( $same ) {
+				continue;
+			}
 			$gross = self::gross( $net, $standard );
 			$taxes = \WC_Tax::calc_tax( $gross, $current, true );
-			$rate->set_cost( $gross - array_sum( $taxes ) );
+			$cost  = $gross - array_sum( $taxes );
+			$rate->set_cost( $cost );
 			$rate->set_taxes( $taxes );
+			$rate->add_meta_data( self::RATE_META, $net . '|' . $cost );
 		}
 		return $rates;
+	}
+
+	/**
+	 * Původní základ, pokud už sazba byla přepočítaná a cenu mezitím nezměnil jiný plugin; jinak null.
+	 */
+	private static function original_net( \WC_Shipping_Rate $rate, float $cost ): ?float {
+		$meta = $rate->get_meta_data();
+		$bits = explode( '|', (string) ( $meta[ self::RATE_META ] ?? '' ) );
+		return 2 === count( $bits ) && abs( (float) $bits[1] - $cost ) < 0.0001 ? (float) $bits[0] : null;
+	}
+
+	/**
+	 * Pomocná meta se do objednávky neukládá.
+	 *
+	 * @param mixed $item \WC_Order_Item_Shipping.
+	 */
+	public static function clean_order_item( $item ): void {
+		if ( $item instanceof \WC_Order_Item_Shipping ) {
+			$item->delete_meta_data( self::RATE_META );
+		}
 	}
 
 	/**

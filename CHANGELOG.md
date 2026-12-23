@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.9.1] - 2026-12-23
+
+### Opraveno
+- Cena dopravy s DPH se už nezvýší, když WooCommerce přepočítá stejné sazby dopravy víckrát za sebou (allesgeorgische.de: DHL Paketshop u potravin 7,68 místo 6,90 EUR). Přepočet vždy vychází z původní ceny.
+
 ## [1.9.0] - 2026-12-23
 
 ### Přidáno

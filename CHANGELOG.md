@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.10.0] - 2026-12-23
+
+### Přidáno
+- Čas posledního přístupu Eurofaktury do e-shopu pro Bombora Cockpit (*Monitoring*). Koncový bod `wc-bombora/v1/eurofaktura` jen čte, stačí mu klíč REST API s oprávněním ke čtení a vrací název klíče, oprávnění a čas. Samotný klíč nevrací. Eurofaktura musí mít v názvu klíče slovo „Eurofaktura“.
+
 ## [1.9.1] - 2026-12-23
 
 ### Opraveno

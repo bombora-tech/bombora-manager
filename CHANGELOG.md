@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.12.0] - 2026-12-23
+
+### Přidáno
+- Překlady na dálku pro Bombora Cockpit (*Monitoring*): `wc-bombora/v1/updates` vrací počet čekajících překladů a s `type=translations` je stáhne z wordpress.org (pluginy, šablony i WordPress). Placené pluginy mívají překlady přímo v sobě.
+
 ## [1.11.0] - 2026-12-23
 
 ### Přidáno

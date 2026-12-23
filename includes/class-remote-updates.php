@@ -4,6 +4,7 @@
  *
  * GET  /?rest_route=/wc-bombora/v1/updates            – co je k aktualizaci; ?refresh=1 se nejdřív zeptá zdrojů znovu.
  * POST /?rest_route=/wc-bombora/v1/updates            – aktualizuje jednu položku: type (plugin|theme), item, version.
+ *      type=translations stáhne všechny čekající překlady (jazykové balíčky z wordpress.org), bez item a version.
  *
  * Přihlášení klíčem REST API WooCommerce (POST jen s oprávněním zápisu) a uživatel klíče musí smět aktualizovat.
  * Aktualizovat jde jen to, co je nainstalované a na co WordPress sám nabízí novou verzi, a to přesně na verzi, kterou
@@ -22,9 +23,10 @@ defined( 'ABSPATH' ) || exit;
 
 final class Remote_Updates {
 
-	const ROUTE     = '/updates';
-	const LOCK      = 'auto_updater'; // Zámek WordPressu: ruční a automatická aktualizace nepoběží zároveň.
-	const LOCK_TIME = 15 * MINUTE_IN_SECONDS;
+	const ROUTE      = '/updates';
+	const LOCK       = 'auto_updater'; // Zámek WordPressu: ruční a automatická aktualizace nepoběží zároveň.
+	const LOCK_TIME  = 15 * MINUTE_IN_SECONDS;
+	const PACKS_TIME = 60; // Po tolika sekundách se stahování překladů přeruší, volající pošle další požadavek.
 
 	public static function init(): void {
 		add_action( 'rest_api_init', array( __CLASS__, 'register' ) );
@@ -59,16 +61,16 @@ final class Remote_Updates {
 					'args'                => array(
 						'type'    => array(
 							'type'     => 'string',
-							'enum'     => array( 'plugin', 'theme' ),
+							'enum'     => array( 'plugin', 'theme', 'translations' ),
 							'required' => true,
 						),
 						'item'    => array(
-							'type'     => 'string',
-							'required' => true,
+							'type'    => 'string',
+							'default' => '',
 						),
 						'version' => array(
-							'type'     => 'string',
-							'required' => true,
+							'type'    => 'string',
+							'default' => '',
 						),
 					),
 				),
@@ -91,6 +93,7 @@ final class Remote_Updates {
 	public static function read( \WP_REST_Request $request ): \WP_REST_Response {
 		self::load();
 		if ( $request->get_param( 'refresh' ) ) {
+			GitHub::clear_cache();
 			self::refresh();
 		}
 		$items = array();
@@ -118,11 +121,12 @@ final class Remote_Updates {
 		);
 		$response = new \WP_REST_Response(
 			array(
-				'items'   => $items,
-				'blocked' => self::blocked(),
-				'running' => (int) get_option( self::LOCK . '.lock' ) > time() - self::LOCK_TIME, // Cockpit na ni po vypršení spojení počká.
-				'checked' => $checked ? gmdate( 'Y-m-d\TH:i:s\Z', min( $checked ) ) : null,
-				'version' => BOMBORA_MANAGER_VERSION,
+				'items'        => $items,
+				'translations' => count( self::packs() ),
+				'blocked'      => self::blocked(),
+				'running'      => (int) get_option( self::LOCK . '.lock' ) > time() - self::LOCK_TIME, // Cockpit na ni po vypršení spojení počká.
+				'checked'      => $checked ? gmdate( 'Y-m-d\TH:i:s\Z', min( $checked ) ) : null,
+				'version'      => BOMBORA_MANAGER_VERSION,
 			)
 		);
 		$response->header( 'Cache-Control', 'no-store, private' );
@@ -140,7 +144,7 @@ final class Remote_Updates {
 			}
 			return $transient;
 		};
-		GitHub::clear_cache();
+		wp_version_check( array(), true ); // Překlady samotného WordPressu.
 		foreach ( array( 'update_plugins' => 'wp_update_plugins', 'update_themes' => 'wp_update_themes' ) as $name => $check ) {
 			$before = get_site_transient( $name );
 			add_filter( 'site_transient_' . $name, $expire, 999 );
@@ -260,7 +264,9 @@ final class Remote_Updates {
 			}
 		};
 		register_shutdown_function( $release ); // I když aktualizace skončí fatální chybou.
-		$result = self::run( (string) $request['type'], (string) $request['item'], (string) $request['version'] );
+		$result = 'translations' === $request['type']
+			? self::run_translations()
+			: self::run( (string) $request['type'], (string) $request['item'], (string) $request['version'] );
 		$release();
 		return $result;
 	}
@@ -286,14 +292,9 @@ final class Remote_Updates {
 		}
 
 		$before = self::health();
-		$home   = (int) reset( $before );
-		if ( ! self::alive( $home ) ) {
-			return self::error(
-				'site_not_ok',
-				$home ? sprintf( 'Úvodní stránka vrací HTTP %d už před aktualizací, nejdřív opravte web', $home )
-					: 'Web se neumí zavolat sám, chyba po aktualizaci by se nepoznala. Aktualizujte v administraci webu',
-				409
-			);
+		$unfit  = self::unfit( $before );
+		if ( $unfit ) {
+			return $unfit;
 		}
 		$skin   = new \WP_Ajax_Upgrader_Skin();
 		// Mezipaměť s nabídkami zůstává: smazáním by zmizely i ostatní čekající aktualizace.
@@ -313,18 +314,101 @@ final class Remote_Updates {
 			return self::error( 'failed', wp_strip_all_tags( (string) $message ), 500 );
 		}
 
-		$after  = self::health();
-		$broken = array_filter(
-			$after,
-			static fn( $code, $url ) => self::alive( $before[ $url ] ) && ! self::alive( $code ),
-			ARRAY_FILTER_USE_BOTH
-		);
+		$broken = self::broken( $before );
 		if ( $broken ) {
-			$url = (string) array_key_first( $broken );
-			return self::roll_back( $upgrader, $type, $id, $offer['version'], $broken[ $url ] ? sprintf( '%1$s vrací HTTP %2$d', $url, $broken[ $url ] ) : $url . ' neodpovídá' );
+			return self::roll_back( $upgrader, $type, $id, $offer['version'], $broken );
 		}
 		self::forget_offer( $type, $id );
 		return self::done( $offer['version'], $version );
+	}
+
+	/**
+	 * Čekající překlady. Odložené (WordPress 7.2+) správce webu záměrně nechce.
+	 *
+	 * @return array<int,object>
+	 */
+	private static function packs(): array {
+		$packs = array_filter( wp_get_translation_updates(), static fn( $p ) => ! empty( $p->package ) );
+		if ( function_exists( 'wp_is_translation_update_deferred' ) ) {
+			$packs = array_filter( $packs, static fn( $p ) => ! wp_is_translation_update_deferred( $p ) );
+		}
+		return array_values( $packs );
+	}
+
+	private static function pack_key( object $p ): string {
+		return implode( '|', array( $p->type ?? '', $p->slug ?? '', $p->language ?? '', $p->version ?? '' ) );
+	}
+
+	/**
+	 * Zeptá se wordpress.org na překlady k právě nainstalovaným verzím a stáhne je. Vrátit je nejde, mění se jen texty.
+	 *
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	private static function run_translations() {
+		self::refresh();
+		$packs = self::packs();
+		if ( ! $packs ) {
+			return self::translated( 0, array(), 0 );
+		}
+		$before = self::health();
+		$unfit  = self::unfit( $before );
+		if ( $unfit ) {
+			return $unfit;
+		}
+		remove_action( 'upgrader_process_complete', array( GitHub::class, 'clear_cache' ), 10 );
+		$end    = time() + self::PACKS_TIME;
+		$done   = array();
+		$failed = array();
+		foreach ( $packs as $pack ) {
+			if ( ( $done || $failed ) && time() >= $end ) {
+				break;
+			}
+			// Každý balíček zvlášť: společný běh u nezdařeného vrací výsledek toho předchozího.
+			$upgrader = new \Language_Pack_Upgrader( new \WP_Ajax_Upgrader_Skin() );
+			$results  = $upgrader->bulk_upgrade( array( $pack ), array( 'clear_update_cache' => false ) );
+			if ( is_array( $results ) && is_array( $results[0] ?? null ) ) {
+				$done[ self::pack_key( $pack ) ] = true;
+			} else {
+				$failed[] = ( $pack->slug ?? 'WordPress' ) . ' ' . ( $pack->language ?? '' );
+			}
+		}
+		self::forget_packs( $done );
+		$broken = self::broken( $before );
+		if ( $broken ) {
+			return self::error( 'broken', sprintf( 'Po stažení překladů web nefunguje (%s)', $broken ), 500 );
+		}
+		return self::translated( count( $done ), $failed, count( $packs ) - count( $done ) - count( $failed ) );
+	}
+
+	/**
+	 * @param string[] $failed Balíčky, které se nepodařilo stáhnout.
+	 */
+	private static function translated( int $updated, array $failed, int $remaining ): \WP_REST_Response {
+		return new \WP_REST_Response(
+			array(
+				'ok'        => true,
+				'updated'   => $updated,
+				'failed'    => $failed,
+				'remaining' => $remaining,
+			)
+		);
+	}
+
+	/**
+	 * @param array<string,bool> $done Klíče stažených balíčků.
+	 */
+	private static function forget_packs( array $done ): void {
+		foreach ( array( 'update_core', 'update_plugins', 'update_themes' ) as $name ) {
+			$transient = get_site_transient( $name );
+			if ( ! is_object( $transient ) || empty( $transient->translations ) ) {
+				continue;
+			}
+			$left = array_filter( $transient->translations, static fn( $p ) => ! isset( $done[ self::pack_key( (object) $p ) ] ) );
+			if ( count( $left ) < count( $transient->translations ) ) {
+				$transient->translations = array_values( $left );
+				set_site_transient( $name, $transient );
+			}
+		}
 	}
 
 	private static function done( string $from, string $to ): \WP_REST_Response {
@@ -404,6 +488,38 @@ final class Remote_Updates {
 			$out[ $url ] = $code;
 		}
 		return $out;
+	}
+
+	/**
+	 * Web, na kterém by se chyba po aktualizaci nepoznala, se neaktualizuje.
+	 *
+	 * @param array<string,int> $before Výsledek health().
+	 */
+	private static function unfit( array $before ): ?\WP_Error {
+		$home = (int) reset( $before );
+		if ( self::alive( $home ) ) {
+			return null;
+		}
+		return self::error(
+			'site_not_ok',
+			$home ? sprintf( 'Úvodní stránka vrací HTTP %d už před aktualizací, nejdřív opravte web', $home )
+				: 'Web se neumí zavolat sám, chyba po aktualizaci by se nepoznala. Aktualizujte v administraci webu',
+			409
+		);
+	}
+
+	/**
+	 * Co po aktualizaci přestalo fungovat (null = nic).
+	 *
+	 * @param array<string,int> $before Výsledek health() před aktualizací.
+	 */
+	private static function broken( array $before ): ?string {
+		foreach ( self::health() as $url => $code ) {
+			if ( self::alive( $before[ $url ] ?? 0 ) && ! self::alive( $code ) ) {
+				return $code ? sprintf( '%1$s vrací HTTP %2$d', $url, $code ) : $url . ' neodpovídá';
+			}
+		}
+		return null;
 	}
 
 	private static function alive( int $code ): bool {

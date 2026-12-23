@@ -34,7 +34,7 @@ Správa všech pluginů Bombora group s.r.o. na jednom místě (podobně jako WP
 - Na webech se nic nekonfiguruje – repozitáře jsou veřejné, zdroje jsou pevně v kódu.
 
 ## Aktualizace z Cockpitu
-- `wc-bombora/v1/updates`: GET vrátí dostupné aktualizace pluginů a šablon, POST (`type`, `item`, `version`) aktualizuje jednu položku.
+- `wc-bombora/v1/updates`: GET vrátí dostupné aktualizace pluginů a šablon, POST (`type`, `item`, `version`) aktualizuje jednu položku. POST s `type=translations` stáhne čekající překlady.
 - Klíč REST API WooCommerce musí patřit správci webu, pro POST s oprávněním zápisu. Respektuje `DISALLOW_FILE_MODS`.
 - Když úvodní stránka, obchod nebo administrace po aktualizaci vrací HTTP 5xx, vrátí se soubory předchozí verze.
 

@@ -33,6 +33,11 @@ Správa všech pluginů Bombora group s.r.o. na jednom místě (podobně jako WP
 - Aktualizace se objeví i v běžném *Nástěnka → Aktualizace* (kontrola každých 6 h, ručně tlačítkem „Zkontrolovat aktualizace“).
 - Na webech se nic nekonfiguruje – repozitáře jsou veřejné, zdroje jsou pevně v kódu.
 
+## Aktualizace z Cockpitu
+- `wc-bombora/v1/updates`: GET vrátí dostupné aktualizace pluginů a šablon, POST (`type`, `item`, `version`) aktualizuje jednu položku.
+- Klíč REST API WooCommerce musí patřit správci webu, pro POST s oprávněním zápisu. Respektuje `DISALLOW_FILE_MODS`.
+- Když úvodní stránka, obchod nebo administrace po aktualizaci vrací HTTP 5xx, vrátí se soubory předchozí verze.
+
 ## Vydání nové verze (libovolného modulu)
 1. Zvýšit verzi v hlavičce pluginu (a v konstantě verze).
 2. Doplnit `CHANGELOG.md`.

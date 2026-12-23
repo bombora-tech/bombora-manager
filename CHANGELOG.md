@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.11.0] - 2026-12-23
+
+### Přidáno
+- Aktualizace pluginů a šablon na dálku pro Bombora Cockpit (*Monitoring*). Koncový bod `wc-bombora/v1/updates` vrátí, co je na webu k aktualizaci, a s klíčem REST API s oprávněním zápisu aktualizuje jednu vybranou položku. Umí jen nainstalované pluginy a šablony, na které WordPress sám nabízí novou verzi. Nic neinstaluje, nezapíná, nevypíná ani nemaže.
+- Pojistka: když web po aktualizaci přestane fungovat (HTTP 5xx), vrátí se soubory předchozí verze. Databáze se nevrací.
+
 ## [1.10.0] - 2026-12-23
 
 ### Přidáno

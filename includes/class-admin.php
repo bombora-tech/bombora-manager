@@ -17,14 +17,31 @@ final class Admin {
 	public static function init(): void {
 		// Priorita 5: menu „Bombora“ musí existovat dřív, než si do něj moduly přidají podstránky.
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 5 );
+		// Až po WooCommerce, které si pořadí menu upravuje vlastním filtrem.
+		add_filter( 'menu_order', array( __CLASS__, 'menu_order' ), PHP_INT_MAX );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_filter( 'plugin_action_links_' . BOMBORA_MANAGER_BASENAME, array( __CLASS__, 'action_links' ) );
 	}
 
 	public static function menu(): void {
 		$icon = 'data:image/svg+xml;base64,' . base64_encode( '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill="#a7aaad" d="M3 3h8.5a4 4 0 0 1 2.6 7A4.5 4.5 0 0 1 11.5 17H3V3zm3 3v3h5a1.5 1.5 0 0 0 0-3H6zm0 6v2.5h5.5a1.25 1.25 0 0 0 0-2.5H6z"/></svg>' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
-		add_menu_page( 'Bombora', 'Bombora', self::CAP, self::PAGE, array( __CLASS__, 'render' ), $icon, 56 );
+		add_menu_page( 'Bombora', 'Bombora', self::CAP, self::PAGE, array( __CLASS__, 'render' ), $icon, 55.4 ); // WooCommerce má 55.5.
 		add_submenu_page( self::PAGE, 'Bombora', __( 'Modules', 'bombora-manager' ), self::CAP, self::PAGE, array( __CLASS__, 'render' ) );
+	}
+
+	/**
+	 * Zařadí menu „Bombora“ přímo nad WooCommerce. Bez WooCommerce pořadí nemění.
+	 *
+	 * @param mixed $order Slugy položek hlavního menu v pořadí.
+	 * @return mixed
+	 */
+	public static function menu_order( $order ) {
+		if ( ! is_array( $order ) || ! in_array( self::PAGE, $order, true ) || ! in_array( 'woocommerce', $order, true ) ) {
+			return $order;
+		}
+		$order = array_values( array_diff( $order, array( self::PAGE ) ) );
+		array_splice( $order, (int) array_search( 'woocommerce', $order, true ), 0, array( self::PAGE ) );
+		return $order;
 	}
 
 	/**

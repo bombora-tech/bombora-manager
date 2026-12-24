@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.12.1] - 2026-12-24
+
+### Změněno
+- Položka **Bombora** je v levém menu administrace hned nad WooCommerce.
+
 ## [1.12.0] - 2026-12-23
 
 ### Přidáno

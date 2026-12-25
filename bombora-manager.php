@@ -3,7 +3,7 @@
  * Plugin Name:       Bombora Manager
  * Plugin URI:        https://github.com/bombora-tech/bombora-manager
  * Description:       Správa všech pluginů Bombora na jednom místě: přehled modulů, instalace, aktivace a bezpečné automatické aktualizace z GitHubu (ověřené SHA-256). Moduly se spravují uvnitř Manageru (v seznamu Pluginy je jen Bombora Manager). Obsahuje Varianty balení pro Bricks a Číslování objednávek.
- * Version:           1.12.1
+ * Version:           1.13.0
  * Requires at least: 6.5
  * Requires PHP:      8.0
  * Author:            Bombora group s.r.o.
@@ -23,7 +23,7 @@ if ( defined( 'BOMBORA_MANAGER_VERSION' ) ) {
 	return;
 }
 
-define( 'BOMBORA_MANAGER_VERSION', '1.12.1' );
+define( 'BOMBORA_MANAGER_VERSION', '1.13.0' );
 define( 'BOMBORA_MANAGER_FILE', __FILE__ );
 define( 'BOMBORA_MANAGER_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BOMBORA_MANAGER_URL', plugin_dir_url( __FILE__ ) );
@@ -41,6 +41,7 @@ require_once BOMBORA_MANAGER_DIR . 'includes/class-order-numbers.php';
 require_once BOMBORA_MANAGER_DIR . 'includes/class-permalinks.php';
 require_once BOMBORA_MANAGER_DIR . 'includes/class-eurofaktura-access.php';
 require_once BOMBORA_MANAGER_DIR . 'includes/class-ancillary-tax.php';
+require_once BOMBORA_MANAGER_DIR . 'includes/class-tips.php';
 require_once BOMBORA_MANAGER_DIR . 'includes/class-remote-updates.php';
 
 add_action(
@@ -62,6 +63,7 @@ add_action(
 			Bombora\Manager\Eurofaktura_Access::init(); // Poslední přístup Eurofaktury pro Cockpit
 			Bombora\Manager\Remote_Updates::init(); // Aktualizace pluginů a šablon z Cockpitu
 			Bombora\Manager\Ancillary_Tax::init(); // DPH dopravy a balného podle zboží v košíku
+			Bombora\Manager\Tips::init(); // Dýško v procentech z ceny s DPH
 		}
 	}
 );

@@ -27,6 +27,12 @@ Správa všech pluginů Bombora group s.r.o. na jednom místě (podobně jako WP
 - Balné se pozná podle začátku názvu: Balné, Verpackung…, Packaging…, Упаковка…, Small order fee. Jiný název: filtr `bombora_ancillary_tax_fee_pattern`.
 - Vypnutí: filtr `bombora_ancillary_tax` → `false`.
 
+## Dýško v procentech z ceny s DPH
+
+- WPC Order Tip počítá procenta z ceny bez DPH. Modul mu jako základ dá cenu zboží s DPH (449 Kč, 10 % = 44,90 Kč), bez dopravy a poplatků.
+- Aby vyšlo přesně 44,90 Kč, musí být v pluginu *Round tip amount* = *No*. Sazbu DPH dýška určuje tamtéž *Tax class*.
+- Vypnutí: filtr `bombora_tip_from_gross` → `false`.
+
 ## Jak to funguje
 - V seznamu **Pluginy** je vidět jen Bombora Manager; moduly jsou skryté a spravují se v *Bombora → Moduly* (aktivace, deaktivace, smazání, aktualizace). Pod řádkem Manageru je přehled modulů. Vypnutí: `define( 'BOMBORA_SHOW_MODULE_PLUGINS', true );` ve wp-config. Po deaktivaci Manageru se moduly v seznamu znovu objeví.
 - **Bombora → Moduly**: instalace, aktivace, nastavení a aktualizace modulů.

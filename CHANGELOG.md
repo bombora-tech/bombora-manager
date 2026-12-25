@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.13.0] - 2026-12-25
+
+### Změněno
+- **Dýško v procentech se počítá z ceny zboží s DPH** (WPC Order Tip). Košík za 449 Kč a 10 % dá 44,90 Kč místo 37,11 Kč. Základ je zboží bez dopravy a poplatků, před slevovými kupóny. Pevné částky se nemění. Vypnutí: filtr `bombora_tip_from_gross` → `false`.
+
 ## [1.12.1] - 2026-12-24
 
 ### Změněno

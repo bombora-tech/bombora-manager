@@ -44,6 +44,11 @@ Správa všech pluginů Bombora group s.r.o. na jednom místě (podobně jako WP
 - Klíč REST API WooCommerce musí patřit správci webu, pro POST s oprávněním zápisu. Respektuje `DISALLOW_FILE_MODS`.
 - Když úvodní stránka, obchod nebo administrace po aktualizaci vrací HTTP 5xx, vrátí se soubory předchozí verze.
 
+## Překlady článků z Cockpitu (WPML)
+- `wc-bombora/v1/translations`: GET (`id`) vrátí `{"id":123,"lang":"cs","translations":{"cs":123,"en":456}}`, POST (`original`, `translation`, `lang`) nastaví článek jako překlad a vrátí stejný tvar.
+- Jen články (typ `post`), i koncepty. Přihlášení heslem aplikace, uživatel musí mít právo oba články upravit.
+- Bez WPML vrací 501. Když originál překlad v tom jazyce už má, překlad už patří k jiným článkům nebo jazyk není aktivní, vrací 409. Opakování stejného požadavku projde.
+
 ## Vydání nové verze (libovolného modulu)
 1. Zvýšit verzi v hlavičce pluginu (a v konstantě verze).
 2. Doplnit `CHANGELOG.md`.

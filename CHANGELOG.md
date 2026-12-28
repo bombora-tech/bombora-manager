@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.14.0] - 2026-12-28
+
+### Přidáno
+- Propojení překladů článků na dálku pro SEO specialistu v Bombora Cockpitu (weby s WPML). Koncový bod `wc-bombora/v1/translations` vrátí jazyk článku a jeho překlady a umí nastavit jeden článek jako překlad druhého. Existující propojení nemění a nic nemaže.
+
 ## [1.13.0] - 2026-12-25
 
 ### Změněno

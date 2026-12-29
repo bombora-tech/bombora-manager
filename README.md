@@ -44,6 +44,10 @@ Správa všech pluginů Bombora group s.r.o. na jednom místě (podobně jako WP
 - Klíč REST API WooCommerce musí patřit správci webu, pro POST s oprávněním zápisu. Respektuje `DISALLOW_FILE_MODS`.
 - Když úvodní stránka, obchod nebo administrace po aktualizaci vrací HTTP 5xx, vrátí se soubory předchozí verze.
 
+## Eurofaktura pro Cockpit
+- `wc-bombora/v1/eurofaktura`: GET vrátí čas posledního přístupu Eurofaktury (stačí čtení). POST (`order_id`, `topic` = `order.updated` nebo `order.created`) jednou doručí webhook Eurofaktury pro danou objednávku, klíč musí mít oprávnění zápisu.
+- Odpověď `{"ok":true,"http":200}` znamená, že Eurofaktura webhook přijala, ne že objednávku naimportovala. Chyby `bombora_ef_*` = nic se neodeslalo.
+
 ## Překlady článků z Cockpitu (WPML)
 - `wc-bombora/v1/translations`: GET (`id`) vrátí `{"id":123,"lang":"cs","translations":{"cs":123,"en":456}}`, POST (`original`, `translation`, `lang`) nastaví článek jako překlad a vrátí stejný tvar.
 - Jen články (typ `post`), i koncepty. Přihlášení heslem aplikace, uživatel musí mít právo oba články upravit.

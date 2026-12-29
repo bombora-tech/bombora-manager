@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.15.0] - 2026-12-29
+
+### Přidáno
+- Opětovné odeslání jedné objednávky do Eurofaktury pro Bombora Cockpit (*Monitoring*). POST na `wc-bombora/v1/eurofaktura` s klíčem REST API s oprávněním zápisu jednou doručí stávající webhook WooCommerce. Objednávku ani webhook nemění, zákazníkovi nic neposílá. Zrušené a nezaplacené objednávky odmítne, stejnou objednávku pustí nejvýš jednou za 10 minut a neodesílá, když webhook opakovaně selhává.
+
 ## [1.14.0] - 2026-12-28
 
 ### Přidáno

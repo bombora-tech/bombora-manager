@@ -53,6 +53,11 @@ Správa všech pluginů Bombora group s.r.o. na jednom místě (podobně jako WP
 - Jen články (typ `post`), i koncepty. Přihlášení heslem aplikace, uživatel musí mít právo oba články upravit.
 - Bez WPML vrací 501. Když originál překlad v tom jazyce už má, překlad už patří k jiným článkům nebo jazyk není aktivní, vrací 409. Opakování stejného požadavku projde.
 
+## Popis kategorie z Cockpitu
+- `wc-bombora/v1/category-description`: GET (`id`) vrátí `{"id":12,"description":"…"}`, POST (`id`, `description`, `expected`) uloží nový popis i s nadpisy, seznamy a tabulkami a vrátí stejný tvar.
+- `expected` = popis, který byl na webu před změnou. Když nesouhlasí, vrací 409 a nic neuloží. Značky, které WordPress nepovoluje v obsahu článku, vrací 400.
+- Uživatel musí mít právo upravovat kategorie produktů (Správce obchodu).
+
 ## Vydání nové verze (libovolného modulu)
 1. Zvýšit verzi v hlavičce pluginu (a v konstantě verze).
 2. Doplnit `CHANGELOG.md`.

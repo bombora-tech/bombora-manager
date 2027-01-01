@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.16.0] - 2027-01-02
+
+### Přidáno
+- Uložení popisu kategorie produktů s nadpisy, seznamy a tabulkami pro SEO specialistu v Bombora Cockpitu. Koncový bod `wc-bombora/v1/category-description` mění jen popis, nepovolené značky (skripty, formuláře) odmítne a popis, který mezitím někdo upravil, nepřepíše.
+
 ## [1.15.0] - 2026-12-29
 
 ### Přidáno

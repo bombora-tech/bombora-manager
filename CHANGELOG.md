@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.17.0] - 2027-01-02
+
+### Přidáno
+- Modul **Bombora Phone Control** (repo `phone-control`, složka `bombora-phone-control`): telefon v pokladně s vlajkou a předvolbou podle země, kontrola čísla na serveru a jednotný tvar v objednávce. Náhrada za Toret Phone. Zapíná a vypíná se v *Bombora → Moduly*.
+
 ## [1.16.0] - 2027-01-02
 
 ### Přidáno

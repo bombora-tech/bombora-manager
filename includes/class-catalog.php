@@ -140,6 +140,15 @@ final class Catalog {
 				'settings' => 'admin.php?page=bombora-secops',
 				'icon'     => 'shield',
 			),
+			'bombora-phone-control'    => array(
+				'name'     => 'Bombora Phone Control',
+				'desc'     => self::t( 'Phone field at checkout: flag and dial code by address country, number check on the server, one saved format (+420601123456). Replaces Toret Phone; the module waits while Toret Phone is active.' ),
+				'file'     => 'bombora-phone-control/bombora-phone-control.php',
+				'repo'     => 'bombora-tech/phone-control',
+				'asset'    => 'bombora-phone-control.zip',
+				'settings' => '',
+				'icon'     => 'phone',
+			),
 		);
 	}
 
